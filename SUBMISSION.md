@@ -6,7 +6,7 @@
 `https://<your-project>.vercel.app` (test it in an incognito window)
 
 ## Source-code repository link
-`https://github.com/<you>/gaplens` (must be public)
+https://github.com/SM17-max/gaplens
 
 ## Updated project PDF
 Update the Round 1 PDF with: the final name (GapLens), the architecture diagram from the README, screenshots of the four screens (input, review, brief & checklist, client questions), and the sections below.
