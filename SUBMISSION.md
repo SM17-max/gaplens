@@ -1,0 +1,86 @@
+# Round 2 submission: GapLens (Team The Clarifier)
+
+> Draft for the team leader to paste into the submission form. Fill in the two links, and check every statement before you submit.
+
+## Working project link
+`https://<your-project>.vercel.app` (test it in an incognito window)
+
+## Source-code repository link
+`https://github.com/<you>/gaplens` (must be public)
+
+## Updated project PDF
+Update the Round 1 PDF with: the final name (GapLens), the architecture diagram from the README, screenshots of the four screens (input, review, brief & checklist, client questions), and the sections below.
+
+## List of completed features
+
+1. **Paste and review**: one pasted request, shown with its original wording next to the review. Each extracted point is highlighted in the text, and clicking a highlight jumps to that item.
+2. **Confirmed / Unclear / Missing labels** on every point. Confirmed and Unclear items always quote the client's exact phrase.
+3. **Extraction** of deliverables, page counts and named pages, 35+ features and integrations, platforms, explicit dates, budgets (₹, $, €, £, "20k", "lakh"), technology, hosting/domain, who provides content, audience, revisions and acceptance criteria.
+4. **Vague-term detection**: 130+ terms in 12 groups (speed, style, scope, quality, comparisons such as "like Swiggy", budget words, hedges). Each one has the reason it is a problem and a ready question.
+5. **Hedge detection**: "Android first, maybe iOS later" confirms Android and marks iOS as Unclear.
+6. **Relative timing kept Unclear**: "in 2 months" and "before Diwali" are never turned into an invented date.
+7. **Missing decisions** come from a fixed checklist per project type (website, online store, mobile app, web app, design, content, general), never from AI guesses.
+8. **Editable brief** built only from confirmed details. Unresolved fields read "To be confirmed", and each field shows the quotes it came from.
+9. **Editable deliverables checklist**: tick, edit, remove and add items. Open scope shows as "To be confirmed".
+10. **Prioritised client questions**: one per decision, ranked by impact on scope, cost and time, and quoting the client's own vague words. Shows the top 7, with the rest one click away. Questions can be reordered, edited, removed or added.
+11. **Copy**: the full brief as Markdown, the checklist, or a ready-to-send client message.
+12. **Client reply loop**: paste the client's answer and every point it settles is confirmed with a quote from the reply, tagged "From client reply". Answered vague items show "Answered later ✓", readiness is recalculated, and the user's own edits are kept.
+13. **Manual confirmation**: when the client answered by phone, the user can fill in a Missing item themselves; it is tagged "Added by you".
+14. **Readiness score**: the share of required decisions that are actually confirmed.
+15. **Evidence lock for AI assist** (optional): AI proposals must quote the request. Code checks every quote, and anything not found is downgraded to a question.
+16. **No-AI mode**: the whole workflow runs without any API key or network call.
+17. **Privacy**: emails, phone numbers and links are masked in the browser before analysis. There is no database, and drafts stay in the user's browser.
+18. **Accessibility and responsive layout**: status is shown with text and icons as well as colour, highlights are keyboard-focusable, the layout works on mobile, and copy feedback is announced to screen readers.
+
+## Technology and implementation details
+
+- **Frontend and backend:** Next.js 16 (App Router), TypeScript, React 19, Tailwind CSS 4. Deployed on Vercel.
+- **Analysis engine** (`lib/engine/`, plain TypeScript, runs in the browser):
+  - pattern-based extractor
+  - vague-term and hedge detection
+  - per-project-type decision checklist
+  - evidence-lock verifier
+  - question ranker
+  - reply loop
+  - brief and Markdown builder
+
+  It is deterministic, so the same input always gives the same output.
+- **AI assist (optional):**
+  - a server route (`app/api/analyse`) calls Google Gemini, with Groq as backup
+  - temperature 0, JSON output validated with Zod, 15-second timeout
+  - per-IP rate limit; keys stay server-side
+  - the browser merges AI proposals only after the evidence lock has checked them
+- **Quality:**
+  - 29 Vitest unit tests: the problem statement's own example, quote-position integrity on every sample, the evidence lock rejecting invented facts, the reply loop, edit preservation, privacy masking and AI output parsing
+  - TypeScript strict mode
+  - GitHub Actions CI runs typecheck, tests and build on every push
+- **Libraries used:** next, react, react-dom, zod, tailwindcss, vitest (all MIT or Apache-2.0). No UI templates.
+
+## Changes made to the original plan
+
+| Round 1 plan | Round 2 build | Why |
+| --- | --- | --- |
+| AI model and rule engine both run on every request | The rule engine runs in the browser and answers instantly; AI assist is optional and merged in when it arrives | A judge gets a result in under a second, and the core workflow never depends on an API quota |
+| AI model proposes Missing items | Missing items come only from the fixed checklist (as planned), and the AI's "missing" output is ignored in code | Repeatable results; the AI cannot invent gaps |
+| Evidence lock: unverified AI items "downgraded" | Unverified AI items become questions (Missing), never Confirmed or Unclear | Unclear items must quote the text; an unverified item has no quote |
+| — | Added hedge detection ("maybe X later") and relative-date handling | Found while testing: these were wrongly shown as confirmed facts |
+| — | Added manual "client already answered" confirmation and an origin tag on every item | Builders often get answers by phone; the tag keeps the brief traceable |
+| Playwright end-to-end tests | Manual browser testing of the full flow on desktop and mobile this round; Playwright moves to Round 3 | Time in the 72-hour window went to the core workflow |
+| Optional local Ollama provider | Not included | Not needed for a hosted demo |
+| Corpus of 30–40 real requests measured in CI | 4 built-in examples plus 29 unit tests; the full corpus is Round 3 improvement 1 | Needs anonymised real requests from freelancers |
+
+## Three major improvements for Round 3
+
+1. **Accuracy benchmark in CI.** Build a corpus of 30–40 anonymised real client requests, each labelled with its expected Confirmed, Unclear and Missing items. CI reports precision and recall per category on every commit and fails if accuracy drops. Publish the measured accuracy, plus rule-only vs rule+AI results, in the app and the report.
+2. **Thread intake with contradiction and change tracking.** Accept a whole email or chat thread, not just one request and one reply. Each decision gets a history (request → reply 1 → reply 2 → user). When a later message contradicts a confirmed point (for example, 5 pages becomes 8 pages, or the deadline moves), flag it as a **scope change**, then show what changed and the brief before and after.
+3. **Client answer link.** Generate a no-login link where the client answers the ranked questions directly with structured inputs (dates, budget range, page list). Answers flow back into the brief as "Confirmed by client" with their own evidence, and the final brief can be marked agreed by both sides. Links expire, and no account is needed.
+
+## AI and tool disclosure
+
+- **Code:** written during the build window with AI coding assistance (Claude Code, Anthropic). All design decisions were reviewed and tested by the team.
+- **AI in the app:** Google Gemini API, with Groq as backup. Optional and off without keys; its output is verified in code before use.
+- **Reuse:** no templates or previously written code were reused. Open-source libraries are listed above.
+
+## Team contribution
+
+The Clarifier is a solo team. *(Your name)*: product design, engine rules, UI, testing, deployment and documentation, working with AI coding assistance as disclosed above.
