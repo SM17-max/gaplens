@@ -1,7 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { analyse, assemble } from "@/lib/engine/analyse";
+import { defaultClients, inputText, parseInput, type ParsedInput } from "@/lib/engine/chat";
+import { quoteRisk } from "@/lib/engine/risk";
 import { buildBrief, buildChecklist, briefToMarkdown, questionsToText, type BriefField, type ChecklistRow } from "@/lib/engine/brief";
 import { newId } from "@/lib/engine/extract";
 import { redact } from "@/lib/engine/redact";
@@ -13,6 +15,7 @@ import { SAMPLES } from "@/lib/samples";
 import { BriefFields, Checklist, QuestionsEditor, type EditableQuestion } from "./BriefEditor";
 import ReviewList from "./ReviewList";
 import SourceText from "./SourceText";
+import { downloadText, PrintBrief, RiskPanel } from "./Extras";
 import { CopyButton, Readiness } from "./ui";
 
 type Tab = "review" | "brief" | "questions" | "reply";
@@ -54,6 +57,9 @@ export default function GapLens() {
   const [reply, setReply] = useState("");
   const [replyMsg, setReplyMsg] = useState("");
   const [restored, setRestored] = useState(false);
+  const [clients, setClients] = useState<string[] | null>(null);
+  const [cleanNote, setCleanNote] = useState("");
+  const parsed = useMemo(() => parseInput(input), [input]);
   const runId = useRef(0);
 
   // Is AI assist configured on the server? The key itself never reaches the browser.
@@ -106,9 +112,13 @@ export default function GapLens() {
     [removedQs],
   );
 
-  async function run(text: string) {
-    const raw = text.trim();
+  async function run(text: string, chosen?: string[]) {
+    // WhatsApp exports and email threads: drop timestamps, quoted history and
+    // the freelancer's own messages before anything is analysed.
+    const p = parseInput(text.trim());
+    const raw = inputText(p, chosen).trim();
     if (!raw) return;
+    setCleanNote(cleanupNote(p, chosen));
     const id = ++runId.current;
     const { text: source, count } = redact(raw.slice(0, MAX_CHARS));
     setMasked(count);
@@ -156,7 +166,11 @@ export default function GapLens() {
 
   function submitReply() {
     if (!analysis || !reply.trim()) return;
-    const { analysis: next, added, masked: m } = applyReply(analysis, reply);
+    const p = parseInput(reply.trim());
+    // In a chat export, keep the client's lines (same people as the request if they appear).
+    const replyClients = p.speakers.filter((s) => (clients ?? []).includes(s));
+    const text = p.kind === "chat" ? inputText(p, replyClients.length ? replyClients : p.speakers) : p.text;
+    const { analysis: next, added, masked: m } = applyReply(analysis, text);
     apply(next);
     setReply("");
     setReplyMsg(
@@ -183,9 +197,15 @@ export default function GapLens() {
   const visibleQs = showAllQs ? questions : questions.slice(0, SHORT_LIST);
   const questionsAsQ = (qs: EditableQuestion[]) => qs.filter((q) => q.text.trim()).map((q) => ({ ...q, category: "deliverables" as const }));
   const markdown = () => (analysis ? briefToMarkdown(analysis, fields, checklist, questionsAsQ(visibleQs)) : "");
+  const risk = analysis ? quoteRisk(analysis) : null;
+  const fileDate = new Date().toISOString().slice(0, 10);
 
   return (
-    <div className="mx-auto max-w-7xl px-4 pb-16 sm:px-6">
+    <>
+    {analysis && risk && (
+      <PrintBrief analysis={analysis} fields={fields} checklist={checklist} questions={visibleQs.map((q) => q.text).filter((t) => t.trim())} risk={risk} />
+    )}
+    <div className="mx-auto max-w-7xl px-4 pb-16 sm:px-6 print:hidden">
       <header className="flex flex-wrap items-center gap-3 py-5">
         <button type="button" onClick={startOver} className="flex items-center gap-2" aria-label="GapLens home">
           <span aria-hidden className="grid size-8 place-items-center rounded-lg bg-brand text-sm font-black text-white">
@@ -203,11 +223,17 @@ export default function GapLens() {
         <InputScreen
           input={input}
           setInput={setInput}
-          onRun={() => run(input)}
+          onRun={() => run(input, clients ?? undefined)}
           onSample={(t) => {
             setInput(t);
-            run(t);
+            setClients(null);
+            // A chat sample stops on the input screen so the speaker choice is visible.
+            if (parseInput(t).kind !== "chat") run(t);
+            else window.scrollTo({ top: 0, behavior: "smooth" });
           }}
+          parsed={parsed}
+          clients={clients?.some((c) => parsed.speakers.includes(c)) ? clients.filter((c) => parsed.speakers.includes(c)) : defaultClients(parsed)}
+          setClients={setClients}
           ai={ai}
           useAi={useAi}
           setUseAi={setUseAi}
@@ -234,6 +260,7 @@ export default function GapLens() {
                 <span>Click a highlight to see the item.</span>
               </div>
               {masked > 0 && <p className="mt-2 text-xs text-muted">🔒 {masked} contact detail(s) were masked before analysis.</p>}
+              {cleanNote && <p className="mt-1 text-xs text-muted">🧹 {cleanNote}</p>}
             </section>
             {analysis.reply && (
               <section className="rounded-2xl border border-line bg-white p-4 shadow-sm" aria-labelledby="reply-h">
@@ -266,6 +293,7 @@ export default function GapLens() {
                 </button>
               </div>
             </section>
+            {risk && <RiskPanel risk={risk} />}
           </aside>
 
           {/* Right: review, brief, questions, reply loop. */}
@@ -303,7 +331,22 @@ export default function GapLens() {
                   {label}
                 </button>
               ))}
-              <div className="ml-auto pb-2">
+              <div className="ml-auto flex flex-wrap gap-2 pb-2">
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="rounded-lg border border-line bg-white px-3 py-1.5 text-sm font-medium hover:bg-slate-50"
+                  title="Opens the print dialog: choose “Save as PDF”"
+                >
+                  Save PDF
+                </button>
+                <button
+                  type="button"
+                  onClick={() => downloadText(`gaplens-brief-${fileDate}.md`, markdown())}
+                  className="rounded-lg border border-line bg-white px-3 py-1.5 text-sm font-medium hover:bg-slate-50"
+                >
+                  Download .md
+                </button>
                 <CopyButton getText={markdown} label="Copy full brief" />
               </div>
             </div>
@@ -422,7 +465,18 @@ export default function GapLens() {
         in this browser.
       </footer>
     </div>
+    </>
   );
+}
+
+function cleanupNote(p: ParsedInput, chosen?: string[]): string {
+  if (p.kind === "chat") {
+    const keep = (chosen?.filter((c) => p.speakers.includes(c)).length ? chosen.filter((c) => p.speakers.includes(c)) : defaultClients(p)).join(", ");
+    const others = p.speakers.length - keep.split(", ").length;
+    return `WhatsApp chat: timestamps removed; analysed messages from ${keep}${others > 0 ? ` only (${others} other speaker${others === 1 ? "" : "s"} left out)` : ""}.`;
+  }
+  if (p.kind === "email") return `Email: ${p.dropped} line(s) of quoted history removed.`;
+  return "";
 }
 
 function InputScreen({
@@ -433,7 +487,13 @@ function InputScreen({
   ai,
   useAi,
   setUseAi,
+  parsed,
+  clients,
+  setClients,
 }: {
+  parsed: ParsedInput;
+  clients: string[];
+  setClients: (c: string[]) => void;
   input: string;
   setInput: (s: string) => void;
   onRun: () => void;
@@ -446,7 +506,7 @@ function InputScreen({
     <div className="mx-auto max-w-3xl pt-6 sm:pt-12">
       <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Turn a vague client request into a brief you can trust.</h1>
       <p className="mt-3 text-muted">
-        Paste a project request from chat or email. GapLens separates what the client <strong className="text-ok">confirmed</strong> from what is{" "}
+        Paste a project request from chat or email (a WhatsApp chat export or Hinglish works too). GapLens separates what the client <strong className="text-ok">confirmed</strong> from what is{" "}
         <strong className="text-warn">unclear</strong> or <strong className="text-miss">missing</strong>, quotes their exact words, and drafts an editable brief,
         a deliverables checklist and the questions to send back.
       </p>
@@ -481,10 +541,33 @@ function InputScreen({
           </span>
         </div>
 
+        {parsed.kind === "chat" && (
+          <fieldset className="mt-3 rounded-xl border border-indigo-200 bg-indigo-50 p-3 text-sm">
+            <legend className="px-1 font-semibold text-indigo-900">WhatsApp chat detected ({parsed.messages.length} messages)</legend>
+            <p className="text-indigo-900">Timestamps will be removed. Whose messages are the client&apos;s? Only these are analysed, so your own offers are never read as client decisions.</p>
+            <div className="mt-2 flex flex-wrap gap-3">
+              {parsed.speakers.map((sp) => (
+                <label key={sp} className="flex items-center gap-1.5">
+                  <input
+                    type="checkbox"
+                    className="size-4 accent-brand"
+                    checked={clients.includes(sp)}
+                    onChange={(e) => setClients(e.target.checked ? [...clients, sp] : clients.filter((c) => c !== sp))}
+                  />
+                  {sp}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        )}
+        {parsed.kind === "email" && (
+          <p className="mt-2 text-sm text-indigo-900">Email thread detected: {parsed.dropped} line(s) of quoted history will be left out.</p>
+        )}
+
         <div className="mt-4 flex flex-wrap items-center gap-4">
           <button
             type="submit"
-            disabled={!input.trim()}
+            disabled={!input.trim() || (parsed.kind === "chat" && clients.length === 0)}
             className="rounded-xl bg-brand px-5 py-3 font-semibold text-white shadow-sm hover:bg-indigo-800 disabled:opacity-40"
           >
             Review request →
@@ -521,7 +604,7 @@ function InputScreen({
         {[
           ["1. Paste", "One request from chat or email."],
           ["2. Review", "Confirmed / Unclear / Missing, each tied to the client's words."],
-          ["3. Send", "Edit the brief, copy it, and send the ranked questions."],
+          ["3. Send", "Check the quote risk, send the ranked questions, export the brief as PDF."],
         ].map(([t, d]) => (
           <li key={t} className="rounded-xl border border-line bg-white/60 p-3">
             <span className="font-semibold">{t}</span>

@@ -56,7 +56,7 @@ const TYPE_RULES: { type: ProjectType; label: string; re: RegExp }[] = [
   { type: "website", label: "Website", re: /\b(website|web site|landing page|one-?pager|homepage|portfolio site|blog site|site)\b/i },
   { type: "design", label: "Design", re: /\b(logo design|(design|create|make|need) (a |an |our |the )?(new )?logo|branding|brand identity|ui\/ux design|ui design|ux design|mock-?ups?|wireframes?|figma design|poster|brochure|flyer|banner design)\b/i },
   // A bare "app" with no platform named is most often a phone app.
-  { type: "mobile_app", label: "Mobile app", re: /\b(an? |the |our |mobile |new )apps?\b/i },
+  { type: "mobile_app", label: "Mobile app", re: /\b((an? |the |our |mobile |new )apps?|apps? (banana|banwana|banani|chahiye))\b/i },
   { type: "content", label: "Content", re: /\b(blog posts?|articles?|copywriting|copy for|content writing|product descriptions)\b/i },
 ];
 
@@ -194,6 +194,10 @@ function dateHits(text: string): Hit[] {
     /\b(by|before)\s+(next\s+)?(monday|tuesday|wednesday|thursday|friday|saturday|sunday|tomorrow|tonight|next week|next month|end of (the )?(week|month|year)|month[- ]end|year[- ]end|diwali|christmas|new year|launch)\b/i,
     /\b(this|next) (week|month|weekend|quarter)\b/i,
     new RegExp(`\\b(by|before|in)\\s+(early |mid |late |end of )?${MONTH}\\b(?!\\s+\\d)`, "i"),
+    // Hinglish: "Diwali se pehle", "agle hafte", "do hafte mein".
+    /\b(diwali|holi|eid|christmas|new year|pongal|onam|navratri|dussehra|launch)\s+(se\s+)?(pehle|tak)\b/i,
+    /\b(agle|is)\s+(hafte|mahine|week|month|saal)\b/i,
+    new RegExp(`\\b(${NUM.slice(1, -1)}|ek|do|teen|char|chaar|paanch)\\s+(din|dino|hafte|hafton|mahine|mahino)\\s*(mein|me|tak|ke andar)\\b`, "i"),
   ];
   for (const re of relative) {
     hits.push(
@@ -212,11 +216,11 @@ function dateHits(text: string): Hit[] {
 // ---------- Budget ----------
 
 function budgetHits(text: string): Hit[] {
-  const amount = /(?:₹|rs\.?|inr|\$|usd|€|eur|£|gbp)\s?\d[\d,]*(?:\.\d+)?(?:\s?(?:k|lakhs?|l|thousand)\b)?(?:\s?(?:-|to)\s?(?:₹|rs\.?|\$|€|£)?\s?\d[\d,]*(?:\.\d+)?(?:\s?(?:k|lakhs?|l|thousand)\b)?)?|\b\d[\d,]*(?:\.\d+)?\s?(?:k|lakhs?|thousand)?\s?(?:rupees|rs|inr|dollars|usd|euros?|pounds)\b/i;
+  const amount = /(?:₹|rs\.?|inr|\$|usd|€|eur|£|gbp)\s?\d[\d,]*(?:\.\d+)?(?:\s?(?:k|lakhs?|l|thousand|hazaa?r|hajaa?r)\b)?(?:\s?(?:-|to)\s?(?:₹|rs\.?|\$|€|£)?\s?\d[\d,]*(?:\.\d+)?(?:\s?(?:k|lakhs?|l|thousand|hazaa?r|hajaa?r)\b)?)?|\b\d[\d,]*(?:\.\d+)?\s?(?:k|lakhs?|thousand|hazaa?r|hajaa?r)?\s?(?:rupees|rupaye|rupay|rs|inr|dollars|usd|euros?|pounds)\b/i;
   return [
     ...scan(text, amount, (m) => ({ category: "budget", label: `Budget: ${m[0].trim()}`, status: "confirmed" })),
     // "budget is 20k", "budget: 50,000": the word budget makes a bare number an amount.
-    ...scan(text, /\bbudget\s*(?:is|of|:|=|-)?\s*(?:around|about|approx\.?|~|max(?:imum)?|up to)?\s*(\d[\d,]*(?:\.\d+)?\s?(?:k|lakhs?|l|thousand)?)\b/i, (m) => ({ category: "budget", label: `Budget: ${m[1].trim()}`, status: "confirmed" }), 1),
+    ...scan(text, /\bbudget\s*(?:is|of|:|=|-)?\s*(?:around|about|approx\.?|~|max(?:imum)?|up to)?\s*(\d[\d,]*(?:\.\d+)?\s?(?:k|lakhs?|l|thousand|hazaa?r|hajaa?r)?)\b/i, (m) => ({ category: "budget", label: `Budget: ${m[1].trim()}`, status: "confirmed" }), 1),
   ];
 }
 
@@ -273,7 +277,7 @@ function acceptanceHits(text: string): Hit[] {
 
 // ---------- Hedges ----------
 
-const HEDGE = /\b(maybe|possibly|perhaps|might|probably|optional(ly)?|if possible|if (the )?budget allows|nice to have|would be nice|later|in (the )?future|phase 2|not sure|not decided)\b/i;
+const HEDGE = /\b(maybe|possibly|perhaps|might|probably|optional(ly)?|if possible|if (the )?budget allows|nice to have|would be nice|later|in (the )?future|phase 2|not sure|not decided|shayad|baad (mein|me)|dekh lenge|dekhte hain|pata nahi)\b/i;
 
 /**
  * A confirmed point inside a hedged clause ("maybe iOS later") was not really

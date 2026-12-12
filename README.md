@@ -11,15 +11,19 @@ Paste a project request from chat or email. GapLens:
 - lists the **key decisions the request does not settle** (pages, features, deadline, budget, content owner, definition of done, ...);
 - drafts an **editable brief** and **deliverables checklist** from confirmed details only, with everything else marked **"To be confirmed"**;
 - ranks a **short list of client questions** by impact on scope, cost and time, ready to copy and send;
-- takes the **client's reply** and upgrades what it settles, tagging each point as *from request*, *from client reply* or *added by you*.
+- takes the **client's reply** and upgrades what it settles, tagging each point as *from request*, *from client reply* or *added by you*;
+- accepts a raw **WhatsApp chat export** or **email thread**: timestamps and quoted history are removed, and only the client's messages are analysed;
+- understands common **Hinglish** ("accha sa", "jaldi", "Diwali se pehle", "25 hazaar");
+- rates the **fixed-price quote risk** (Low / Medium / High) from scope-creep phrases and unconfirmed decisions, with the reasons;
+- exports the brief as **Markdown** or a print-ready **PDF** with an evidence table and sign-off lines.
 
 Design rule: **no quote, no "Confirmed".** Nothing is presented as a fact unless the client's own words say it.
 
 ## Try it
 
-1. Open the app and click one of the four examples (or paste your own request).
+1. Open the app and click one of the six examples (try **WhatsApp chat export**: pick whose messages are the client's) (or paste your own request).
 2. **Review** tab: click any highlight in the original text to jump to its item.
-3. **Brief & checklist**: edit any field; copy the whole brief as Markdown.
+3. **Brief & checklist**: edit any field; copy the brief, download it as `.md`, or *Save PDF*.
 4. **Client questions**: reorder, edit or remove, then *Copy message for client*.
 5. **Client replied?**: paste an answer (e.g. *"We already have a domain and hosting. Two rounds of revisions is fine."*) and watch readiness rise.
 
@@ -63,6 +67,9 @@ paste ─► mask emails/phones/links (browser) ─┬─► rule engine (browse
 | Vague-term dictionary (130+ terms, 12 groups, each with a reason and a client question) | `lib/engine/vague.ts` |
 | Required decisions per project type, priorities | `lib/engine/checklist.ts` |
 | Evidence lock (AI quote verification) | `lib/engine/verify.ts` |
+| WhatsApp chat / email thread clean-up and speaker selection | `lib/engine/chat.ts` |
+| Fixed-price quote risk | `lib/engine/risk.ts` |
+| Risk panel, PDF (print) brief, Markdown download | `components/Extras.tsx` |
 | Assembly: Missing items, question ranking, readiness | `lib/engine/analyse.ts` |
 | Client reply loop | `lib/engine/reply.ts` |
 | Brief, checklist, Markdown export | `lib/engine/brief.ts` |
@@ -83,6 +90,6 @@ paste ─► mask emails/phones/links (browser) ─┬─► rule engine (browse
 
 ## Known limitations
 
-- The rule engine is English-only and pattern-based: unusual phrasing can be missed (it then shows as Missing, which is safe, not wrong).
+- The rule engine covers English and common Hinglish and is pattern-based: unusual phrasing can be missed (it then shows as Missing, which is safe, not wrong).
 - Relative dates ("in 2 months", "before Diwali") are kept as Unclear on purpose; they are not converted to calendar dates.
 - The in-memory rate limit on the AI route is per server instance.

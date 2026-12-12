@@ -16,7 +16,7 @@ Update the Round 1 PDF with: the final name (GapLens), the architecture diagram 
 1. **Paste and review**: one pasted request, shown with its original wording next to the review. Each extracted point is highlighted in the text, and clicking a highlight jumps to that item.
 2. **Confirmed / Unclear / Missing labels** on every point. Confirmed and Unclear items always quote the client's exact phrase.
 3. **Extraction** of deliverables, page counts and named pages, 35+ features and integrations, platforms, explicit dates, budgets (₹, $, €, £, "20k", "lakh"), technology, hosting/domain, who provides content, audience, revisions and acceptance criteria.
-4. **Vague-term detection**: 130+ terms in 12 groups (speed, style, scope, quality, comparisons such as "like Swiggy", budget words, hedges). Each one has the reason it is a problem and a ready question.
+4. **Vague-term detection**: 210+ terms in 14 groups (speed, style, scope, quality, comparisons such as "like Swiggy", budget words, hedges). Each one has the reason it is a problem and a ready question.
 5. **Hedge detection**: "Android first, maybe iOS later" confirms Android and marks iOS as Unclear.
 6. **Relative timing kept Unclear**: "in 2 months" and "before Diwali" are never turned into an invented date.
 7. **Missing decisions** come from a fixed checklist per project type (website, online store, mobile app, web app, design, content, general), never from AI guesses.
@@ -31,6 +31,11 @@ Update the Round 1 PDF with: the final name (GapLens), the architecture diagram 
 16. **No-AI mode**: the whole workflow runs without any API key or network call.
 17. **Privacy**: emails, phone numbers and links are masked in the browser before analysis. There is no database, and drafts stay in the user's browser.
 18. **Accessibility and responsive layout**: status is shown with text and icons as well as colour, highlights are keyboard-focusable, the layout works on mobile, and copy feedback is announced to screen readers.
+19. **WhatsApp chat import**: paste a WhatsApp chat export (Android or iPhone format) as it is. GapLens removes timestamps and media placeholders, lists the people in the chat, and analyses only the messages of the people you mark as the client. Your own offer ("I can do it for ₹1,20,000") is never read as the client's budget, and chat dates are never read as deadlines.
+20. **Email thread clean-up**: quoted history ("On … wrote:", "> …", forwarded headers) is left out, so old messages do not count as current decisions.
+21. **Hinglish support**: Hinglish vague words ("accha sa", "jaldi", "sasta", "sab kuch"), hedges ("shayad", "baad mein") and timing ("Diwali se pehle", "do hafte mein"), plus budgets such as "25 hazaar".
+22. **Fixed-price quote risk** (Low / Medium / High): answers "can I send a fixed price yet?". It weighs scope-creep phrases ("small changes later will be free", "should be easy", "unlimited revisions", "like Urban Company") and unconfirmed budget, deadline and scope, lists the reasons, and gives advice (quote now, quote a range, or ask first).
+23. **Export**: download the brief as Markdown, or save a print-ready PDF that includes an evidence table (each confirmed point with the client's exact words and whether it came from the request or a reply) and sign-off lines for client and freelancer.
 
 ## Technology and implementation details
 
@@ -51,7 +56,7 @@ Update the Round 1 PDF with: the final name (GapLens), the architecture diagram 
   - per-IP rate limit; keys stay server-side
   - the browser merges AI proposals only after the evidence lock has checked them
 - **Quality:**
-  - 29 Vitest unit tests: the problem statement's own example, quote-position integrity on every sample, the evidence lock rejecting invented facts, the reply loop, edit preservation, privacy masking and AI output parsing
+  - 45 Vitest unit tests: the problem statement's own example, quote-position integrity on every sample, the evidence lock rejecting invented facts, the reply loop, edit preservation, privacy masking, AI output parsing, WhatsApp/email clean-up, Hinglish and quote risk
   - TypeScript strict mode
   - GitHub Actions CI runs typecheck, tests and build on every push
 - **Libraries used:** next, react, react-dom, zod, tailwindcss, vitest (all MIT or Apache-2.0). No UI templates.
@@ -65,14 +70,17 @@ Update the Round 1 PDF with: the final name (GapLens), the architecture diagram 
 | Evidence lock: unverified AI items "downgraded" | Unverified AI items become questions (Missing), never Confirmed or Unclear | Unclear items must quote the text; an unverified item has no quote |
 | — | Added hedge detection ("maybe X later") and relative-date handling | Found while testing: these were wrongly shown as confirmed facts |
 | — | Added manual "client already answered" confirmation and an origin tag on every item | Builders often get answers by phone; the tag keeps the brief traceable |
+| Single pasted request | Also accepts WhatsApp chat exports and email threads, with speaker selection | Requests in India mostly arrive on WhatsApp; pasting a raw export made chat dates look like deadlines and mixed the freelancer's offers into the client's decisions |
+| English only | Hinglish vague words, hedges, timing and budgets | Many real client messages mix Hindi and English |
+| — | Added the fixed-price quote risk check and PDF export with an evidence table | Readiness says how complete a brief is; freelancers also need to know whether it is safe to quote, and a brief the client can sign |
 | Playwright end-to-end tests | Manual browser testing of the full flow on desktop and mobile this round; Playwright moves to Round 3 | Time in the 72-hour window went to the core workflow |
 | Optional local Ollama provider | Not included | Not needed for a hosted demo |
-| Corpus of 30–40 real requests measured in CI | 4 built-in examples plus 29 unit tests; the full corpus is Round 3 improvement 1 | Needs anonymised real requests from freelancers |
+| Corpus of 30–40 real requests measured in CI | 6 built-in examples plus 45 unit tests; the full corpus is Round 3 improvement 1 | Needs anonymised real requests from freelancers |
 
 ## Three major improvements for Round 3
 
 1. **Accuracy benchmark in CI.** Build a corpus of 30–40 anonymised real client requests, each labelled with its expected Confirmed, Unclear and Missing items. CI reports precision and recall per category on every commit and fails if accuracy drops. Publish the measured accuracy, plus rule-only vs rule+AI results, in the app and the report.
-2. **Thread intake with contradiction and change tracking.** Accept a whole email or chat thread, not just one request and one reply. Each decision gets a history (request → reply 1 → reply 2 → user). When a later message contradicts a confirmed point (for example, 5 pages becomes 8 pages, or the deadline moves), flag it as a **scope change**, then show what changed and the brief before and after.
+2. **Contradiction and change tracking across a thread.** Round 2 already cleans a WhatsApp export or email thread and keeps only the client's messages; Round 3 reads it message by message, in order. Each decision gets a history (request → reply 1 → reply 2 → user). When a later message contradicts a confirmed point (for example, 5 pages becomes 8 pages, or the deadline moves), flag it as a **scope change**, then show what changed and the brief before and after.
 3. **Client answer link.** Generate a no-login link where the client answers the ranked questions directly with structured inputs (dates, budget range, page list). Answers flow back into the brief as "Confirmed by client" with their own evidence, and the final brief can be marked agreed by both sides. Links expire, and no account is needed.
 
 ## AI and tool disclosure

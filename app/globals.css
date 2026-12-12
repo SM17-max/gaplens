@@ -59,3 +59,12 @@ mark.hl:focus-visible,
     background-color: #e0e7ff;
   }
 }
+
+@media print {
+  @page {
+    margin: 16mm;
+  }
+  body {
+    background: #fff !important;
+  }
+}

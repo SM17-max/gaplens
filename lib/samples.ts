@@ -35,4 +35,21 @@ export const SAMPLES: Sample[] = [
       "We sell handmade candles on Instagram and want an online store on Shopify with a product catalogue, cart, checkout and reviews. " +
       "We already have a domain. We have product photos. Launch before Diwali if possible. Two rounds of revisions please.",
   },
+  {
+    id: "whatsapp",
+    title: "WhatsApp chat export",
+    text:
+      "[10/12/26, 9:14:03 AM] Neha Sharma: Hi! We need an app like Urban Company for booking home salon services\n" +
+      "[10/12/26, 9:14:40 AM] Neha Sharma: Customers should book slots and pay online. Android first, iOS maybe later\n" +
+      "[10/12/26, 9:20:11 AM] Rahul (Freelancer): Sure. I can do it in 6 weeks for ₹1,20,000\n" +
+      "[10/12/26, 9:22:57 AM] Neha Sharma: Should be easy na? Just a small app. And small changes later will be free right\n" +
+      "[10/12/26, 9:23:10 AM] Neha Sharma: <Media omitted>",
+  },
+  {
+    id: "hinglish",
+    title: "Hinglish request",
+    text:
+      "Namaste, hamari saree shop ke liye ek online store chahiye. Accha sa design ho, sasta ho. " +
+      "Products, cart, payment sab kuch. Diwali se pehle live chahiye, budget 25 hazaar tak. Blog shayad baad mein.",
+  },
 ];

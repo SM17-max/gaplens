@@ -2,6 +2,7 @@
 // only. Anything not confirmed reads "To be confirmed".
 
 import { REQUIRED } from "./checklist";
+import { quoteRisk } from "./risk";
 import type { Analysis, Category, Item, Question } from "./types";
 import { CATEGORY_LABELS, PROJECT_TYPE_LABELS } from "./types";
 
@@ -92,7 +93,10 @@ export function questionsToText(questions: Question[]): string {
 export function briefToMarkdown(a: Analysis, fields: BriefField[], checklist: ChecklistRow[], questions: Question[]): string {
   const out: string[] = [];
   out.push(`# Project brief (draft): ${projectSummary(a)}`, "");
+  const risk = quoteRisk(a);
   out.push(`Readiness: ${a.readiness}% of key decisions confirmed.`, "");
+  out.push(`Fixed-price quote risk: **${risk.level.toUpperCase()}**. ${risk.advice}`, "");
+  if (risk.reasons.length) out.push(...risk.reasons.map((r) => `- ${r}`), "");
   out.push("## Original request", "", ...a.source.split("\n").map((l) => `> ${l}`), "");
   if (a.reply) out.push("## Client reply", "", ...a.reply.split("\n").map((l) => `> ${l}`), "");
   out.push("## Brief", "");
