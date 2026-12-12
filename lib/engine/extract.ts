@@ -212,7 +212,7 @@ function dateHits(text: string): Hit[] {
 // ---------- Budget ----------
 
 function budgetHits(text: string): Hit[] {
-  const amount = /(?:₹|rs\.?|inr|\$|usd|€|eur|£|gbp)\s?\d[\d,]*(?:\.\d+)?\s?(?:k|lakhs?|l|thousand)?\b(?:\s?(?:-|to)\s?(?:₹|rs\.?|\$|€|£)?\s?\d[\d,]*(?:\.\d+)?\s?(?:k|lakhs?|l|thousand)?\b)?|\b\d[\d,]*(?:\.\d+)?\s?(?:k|lakhs?|thousand)?\s?(?:rupees|rs|inr|dollars|usd|euros?|pounds)\b/i;
+  const amount = /(?:₹|rs\.?|inr|\$|usd|€|eur|£|gbp)\s?\d[\d,]*(?:\.\d+)?(?:\s?(?:k|lakhs?|l|thousand)\b)?(?:\s?(?:-|to)\s?(?:₹|rs\.?|\$|€|£)?\s?\d[\d,]*(?:\.\d+)?(?:\s?(?:k|lakhs?|l|thousand)\b)?)?|\b\d[\d,]*(?:\.\d+)?\s?(?:k|lakhs?|thousand)?\s?(?:rupees|rs|inr|dollars|usd|euros?|pounds)\b/i;
   return [
     ...scan(text, amount, (m) => ({ category: "budget", label: `Budget: ${m[0].trim()}`, status: "confirmed" })),
     // "budget is 20k", "budget: 50,000": the word budget makes a bare number an amount.

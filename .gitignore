@@ -8,3 +8,6 @@ next-env.d.ts
 .env*.local
 .vercel
 .claude/settings.local.json
+
+# Team planning documents stay out of the public repo
+*.pdf

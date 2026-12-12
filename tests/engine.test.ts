@@ -180,3 +180,17 @@ describe("vague terms", () => {
     expect(findVague("Our modernisation project")).toHaveLength(0);
   });
 });
+
+describe("AI output parsing", () => {
+  it("keeps valid items and drops malformed ones", async () => {
+    const { parseProposals } = await import("@/lib/ai/provider");
+    const raw = JSON.stringify({
+      items: [
+        { category: "features", label: "Blog", status: "confirmed", quote: "a blog" },
+        { category: "not-a-category", label: "x", status: "confirmed" },
+        { label: "no category" },
+      ],
+    });
+    expect(parseProposals("```json\n" + raw + "\n```")).toHaveLength(1);
+  });
+});

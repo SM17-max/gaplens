@@ -1,0 +1,168 @@
+"use client";
+
+import { useState } from "react";
+import { TBC, type BriefField, type ChecklistRow } from "@/lib/engine/brief";
+
+export function BriefFields({ fields, onChange }: { fields: BriefField[]; onChange: (f: BriefField[]) => void }) {
+  return (
+    <div className="space-y-3">
+      {fields.map((f) => {
+        const tbc = f.value.trim() === TBC || !f.value.trim();
+        return (
+          <div key={f.key} className="rounded-xl border border-line bg-white p-3 shadow-sm">
+            <div className="flex items-center justify-between gap-2">
+              <label htmlFor={`f-${f.key}`} className="text-sm font-semibold">
+                {f.title}
+              </label>
+              {f.edited ? (
+                <span className="text-[11px] text-muted">Edited by you</span>
+              ) : tbc ? (
+                <span className="rounded-full bg-miss-bg px-2 py-0.5 text-[11px] font-semibold text-miss">To be confirmed</span>
+              ) : (
+                <span className="rounded-full bg-ok-bg px-2 py-0.5 text-[11px] font-semibold text-ok">From the client</span>
+              )}
+            </div>
+            <textarea
+              id={`f-${f.key}`}
+              value={f.value}
+              rows={Math.min(4, Math.max(1, Math.ceil(f.value.length / 70)))}
+              onChange={(e) => onChange(fields.map((x) => (x.key === f.key ? { ...x, value: e.target.value, edited: true } : x)))}
+              className={`mt-1.5 w-full resize-y rounded-lg border border-line px-2.5 py-1.5 text-sm focus:border-brand focus:outline-none ${tbc && !f.edited ? "italic text-muted" : ""}`}
+            />
+            {f.sources.length > 0 && !f.edited && (
+              <p className="mt-1 truncate text-xs text-muted" title={f.sources.join(" · ")}>
+                Source: {f.sources.map((s) => `“${s}”`).join(", ")}
+              </p>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+export function Checklist({ rows, onChange }: { rows: ChecklistRow[]; onChange: (r: ChecklistRow[]) => void }) {
+  const [draft, setDraft] = useState("");
+  return (
+    <div>
+      <ul className="space-y-1.5">
+        {rows.map((r) => (
+          <li key={r.id} className="group flex items-center gap-2 rounded-lg border border-line bg-white px-3 py-2">
+            <input
+              type="checkbox"
+              id={`ck-${r.id}`}
+              checked={r.done}
+              onChange={() => onChange(rows.map((x) => (x.id === r.id ? { ...x, done: !x.done } : x)))}
+              className="size-4 accent-brand"
+            />
+            <label htmlFor={`ck-${r.id}`} className="sr-only">
+              Done: {r.text}
+            </label>
+            <input
+              value={r.text}
+              aria-label="Checklist item"
+              onChange={(e) => onChange(rows.map((x) => (x.id === r.id ? { ...x, text: e.target.value } : x)))}
+              className={`min-w-0 flex-1 bg-transparent text-sm focus:outline-none ${r.tbc ? "italic text-miss" : ""} ${r.done ? "line-through text-muted" : ""}`}
+            />
+            {r.origin !== "request" && <span className="text-[11px] text-muted">{r.origin === "reply" ? "from reply" : "added by you"}</span>}
+            <button
+              type="button"
+              aria-label={`Remove ${r.text}`}
+              onClick={() => onChange(rows.filter((x) => x.id !== r.id))}
+              className="px-1 text-muted opacity-60 hover:text-miss group-hover:opacity-100"
+            >
+              ✕
+            </button>
+          </li>
+        ))}
+      </ul>
+      <form
+        className="mt-2 flex gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!draft.trim()) return;
+          onChange([...rows, { id: `u-${Date.now()}`, text: draft.trim(), done: false, tbc: false, origin: "user" }]);
+          setDraft("");
+        }}
+      >
+        <label htmlFor="ck-new" className="sr-only">
+          New checklist item
+        </label>
+        <input
+          id="ck-new"
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          placeholder="Add a deliverable…"
+          className="min-w-0 flex-1 rounded-lg border border-line bg-white px-3 py-2 text-sm focus:border-brand focus:outline-none"
+        />
+        <button className="rounded-lg border border-line bg-white px-3 py-2 text-sm font-medium hover:bg-slate-50">Add</button>
+      </form>
+    </div>
+  );
+}
+
+export interface EditableQuestion {
+  id: string;
+  text: string;
+  priority: 1 | 2 | 3;
+  reason: string;
+  edited: boolean;
+}
+
+const PRIO = { 1: "High", 2: "Medium", 3: "Low" } as const;
+
+export function QuestionsEditor({ questions, onChange }: { questions: EditableQuestion[]; onChange: (q: EditableQuestion[]) => void }) {
+  const move = (i: number, d: -1 | 1) => {
+    const j = i + d;
+    if (j < 0 || j >= questions.length) return;
+    const next = [...questions];
+    [next[i], next[j]] = [next[j], next[i]];
+    onChange(next);
+  };
+  return (
+    <div>
+      <ol className="space-y-2">
+        {questions.map((q, i) => (
+          <li key={q.id} className="rounded-xl border border-line bg-white p-3 shadow-sm">
+            <div className="flex items-center gap-2 text-xs">
+              <span className="font-semibold tabular-nums">{i + 1}.</span>
+              <span
+                className={`rounded-full px-2 py-0.5 font-semibold ${q.priority === 1 ? "bg-miss-bg text-miss" : q.priority === 2 ? "bg-warn-bg text-warn" : "bg-slate-100 text-muted"}`}
+              >
+                {PRIO[q.priority]} impact
+              </span>
+              <span className="truncate text-muted" title={q.reason}>
+                {q.reason}
+              </span>
+              <span className="ml-auto flex shrink-0 gap-1">
+                <button type="button" aria-label="Move up" onClick={() => move(i, -1)} className="rounded px-1.5 text-muted hover:bg-slate-100">
+                  ↑
+                </button>
+                <button type="button" aria-label="Move down" onClick={() => move(i, 1)} className="rounded px-1.5 text-muted hover:bg-slate-100">
+                  ↓
+                </button>
+                <button type="button" aria-label="Remove question" onClick={() => onChange(questions.filter((x) => x.id !== q.id))} className="rounded px-1.5 text-muted hover:text-miss">
+                  ✕
+                </button>
+              </span>
+            </div>
+            <textarea
+              aria-label={`Question ${i + 1}`}
+              value={q.text}
+              rows={2}
+              onChange={(e) => onChange(questions.map((x) => (x.id === q.id ? { ...x, text: e.target.value, edited: true } : x)))}
+              className="mt-1.5 w-full resize-y rounded-lg border border-line px-2.5 py-1.5 text-sm focus:border-brand focus:outline-none"
+            />
+          </li>
+        ))}
+      </ol>
+      <button
+        type="button"
+        onClick={() => onChange([...questions, { id: `uq-${Date.now()}`, text: "", priority: 2, reason: "Added by you", edited: true }])}
+        className="mt-2 text-sm font-medium text-brand hover:underline"
+      >
+        + Add a question
+      </button>
+    </div>
+  );
+}

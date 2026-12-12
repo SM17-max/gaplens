@@ -1,6 +1,7 @@
 // Builds the editable brief and deliverables checklist from Confirmed items
 // only. Anything not confirmed reads "To be confirmed".
 
+import { REQUIRED } from "./checklist";
 import type { Analysis, Category, Item, Question } from "./types";
 import { CATEGORY_LABELS, PROJECT_TYPE_LABELS } from "./types";
 
@@ -33,15 +34,28 @@ const confirmedIn = (items: Item[], c: Category) => items.filter((i) => i.status
 
 const cleanLabel = (label: string) => label.replace(/^(Date|Budget|Audience|Timing): /, "");
 
+/** "5 pages" + "Home page", "About page" -> "5 pages: Home, About". */
+function formatValue(key: Category, found: Item[]): string {
+  if (key === "pages") {
+    const count = found.find((i) => /^\d+ pages?$/.test(i.label));
+    const names = found.filter((i) => i !== count).map((i) => i.label.replace(/ page$/, ""));
+    if (count && names.length) return `${count.label}: ${names.join(", ")}`;
+  }
+  return found.map((i) => cleanLabel(i.label)).join("; ");
+}
+
 export function buildBrief(a: Analysis, previous: BriefField[] = []): BriefField[] {
-  return BRIEF_FIELDS.map((key) => {
+  // Show the decisions this project type needs, plus any field the client filled.
+  const required = new Set(REQUIRED[a.projectType].map((d) => d.category));
+  const keys = BRIEF_FIELDS.filter((k) => required.has(k) || confirmedIn(a.items, k).length || previous.some((p) => p.key === k && p.edited));
+  return keys.map((key) => {
     const prev = previous.find((p) => p.key === key);
     if (prev?.edited) return prev;
     const found = confirmedIn(a.items, key);
     return {
       key,
       title: CATEGORY_LABELS[key],
-      value: found.length ? found.map((i) => cleanLabel(i.label)).join("; ") : TBC,
+      value: found.length ? formatValue(key, found) : TBC,
       sources: found.map((i) => i.quote ?? "").filter(Boolean),
       edited: false,
     };
