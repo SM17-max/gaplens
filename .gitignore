@@ -11,3 +11,4 @@ next-env.d.ts
 
 # Team planning documents stay out of the public repo
 *.pdf
+.env*

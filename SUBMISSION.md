@@ -3,13 +3,14 @@
 > Draft for the team leader to paste into the submission form. Fill in the two links, and check every statement before you submit.
 
 ## Working project link
-`https://<your-project>.vercel.app` (test it in an incognito window)
+https://gaplens-orpin.vercel.app (tested with a fresh browser profile: loads with no sign-in)
 
 ## Source-code repository link
 https://github.com/SM17-max/gaplens
 
 ## Updated project PDF
-Update the Round 1 PDF with: the final name (GapLens), the architecture diagram from the README, screenshots of the four screens (input, review, brief & checklist, client questions), and the sections below.
+`GapLens - Round 2 Project Report - The Clarifier.pdf` (kept out of the public repo; generated locally). It has the final name, live and repo links, screenshots of the five screens from the live site, the architecture, and the sections below.
+Upload it to Google Drive, set sharing to "Anyone with the link" as Viewer, open the link in a private window, then paste it here: `<Google Drive link>`
 
 ## List of completed features
 
@@ -94,4 +95,4 @@ Update the Round 1 PDF with: the final name (GapLens), the architecture diagram 
 
 ## Team contribution
 
-The Clarifier is a solo team. *(Your name)*: product design, engine rules, UI, testing, deployment and documentation, working with AI coding assistance as disclosed above.
+The Clarifier is a solo team. SM17-max: product design, engine rules, UI, testing, deployment and documentation, working with AI coding assistance as disclosed above.

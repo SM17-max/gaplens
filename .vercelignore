@@ -1,0 +1,5 @@
+# Keep local planning files and settings out of Vercel uploads
+*.pdf
+.claude
+.env
+.env*.local
