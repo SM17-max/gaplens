@@ -17,18 +17,30 @@ export function RiskPanel({ risk }: { risk: QuoteRisk }) {
   return (
     <section className={`rounded-2xl border p-5 ${s.box}`} aria-labelledby="risk-h">
       <div className="flex items-center justify-between gap-2">
-        <h2 id="risk-h" className="text-xs font-semibold uppercase tracking-wider text-slate-700">
+        <h2 id="risk-h" className="text-xs font-semibold uppercase tracking-wider text-ink/80">
           Fixed-price quote risk
         </h2>
-        <span className={`rounded-full bg-white px-2.5 py-0.5 text-xs font-bold ring-1 ring-inset ring-current/20 ${s.text}`}>{s.label}</span>
+        <span className={`rounded-full bg-surface px-2.5 py-0.5 text-xs font-bold ring-1 ring-inset ring-current/20 ${s.text}`}>{s.label}</span>
       </div>
       <p className="mt-2 text-sm leading-6">{risk.advice}</p>
       {risk.reasons.length > 0 && (
-        <ul className="mt-2 list-disc space-y-0.5 pl-5 text-xs leading-5 text-slate-600">
-          {risk.reasons.slice(0, 6).map((r) => (
-            <li key={r}>{r}</li>
-          ))}
-        </ul>
+        <div className="accordion mt-3" id="risk-why">
+          <div className="accordion-item">
+            <h3 className="accordion-header">
+              <button className="accordion-button collapsed !py-2 !text-xs" type="button" data-bs-toggle="collapse" data-bs-target="#risk-why-body" aria-expanded="false" aria-controls="risk-why-body">
+                <i className="bi bi-info-circle me-2" aria-hidden />
+                Why this rating? ({Math.min(6, risk.reasons.length)})
+              </button>
+            </h3>
+            <div id="risk-why-body" className="accordion-collapse collapse" data-bs-parent="#risk-why">
+              <ul className="accordion-body list-disc space-y-0.5 !pl-8 text-xs leading-5 text-ink/80">
+                {risk.reasons.slice(0, 6).map((r) => (
+                  <li key={r}>{r}</li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </div>
       )}
     </section>
   );
@@ -39,7 +51,7 @@ export function RiskChip({ risk }: { risk: QuoteRisk }) {
   const s = RISK_STYLE[risk.level];
   return (
     <div className={`rounded-xl border px-3 py-2 ${s.box}`} title={risk.advice}>
-      <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Quote risk</p>
+      <p className="text-[11px] font-semibold uppercase tracking-wider text-ink/80">Quote risk</p>
       <p className={`text-2xl font-semibold leading-tight ${s.text}`}>{s.label}</p>
     </div>
   );

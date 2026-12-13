@@ -35,17 +35,17 @@ export default function ReviewList({
               <h3 id={`grp-${g.status}`} className="flex items-center gap-2 text-base font-semibold">
                 <span aria-hidden className={`size-2.5 rounded-full ${DOT[g.status]}`} />
                 {g.title}
-                <span className="rounded-full bg-slate-200/70 px-2 text-xs font-medium tabular-nums text-slate-700">{list.length}</span>
+                <span className="rounded-full bg-white/[0.06] px-2 text-xs font-medium tabular-nums text-ink/80">{list.length}</span>
               </h3>
               <p className="text-xs text-muted">{g.hint}</p>
             </div>
             {list.length === 0 ? (
-              <p className="rounded-xl border border-dashed border-line bg-white/60 px-3 py-3 text-sm text-muted">None.</p>
+              <p className="rounded-xl border border-dashed border-line bg-white/5 px-3 py-3 text-sm text-muted">None.</p>
             ) : (
               // Confirmed lists get long; two columns keep Unclear and Missing in view.
               <ul className={g.status === "confirmed" ? "grid gap-2.5 sm:grid-cols-2 2xl:grid-cols-3" : "grid gap-2.5"}>
-                {list.map((i) => (
-                  <ItemRow key={i.id} item={i} active={selected === i.id} onConfirmMissing={onConfirmMissing} onSelect={onSelect} />
+                {list.map((i, n) => (
+                  <ItemRow key={i.id} index={n} item={i} active={selected === i.id} onConfirmMissing={onConfirmMissing} onSelect={onSelect} />
                 ))}
               </ul>
             )}
@@ -57,11 +57,13 @@ export default function ReviewList({
 }
 
 function ItemRow({
+  index,
   item,
   active,
   onConfirmMissing,
   onSelect,
 }: {
+  index: number;
   item: Item;
   active: boolean;
   onConfirmMissing: (item: Item, value: string) => void;
@@ -72,7 +74,9 @@ function ItemRow({
   return (
     <li
       id={`item-${item.id}`}
-      className={`card relative overflow-hidden px-4 py-3.5 pl-5 ${active ? "flash !border-brand" : ""} ${item.resolved ? "opacity-60" : ""}`}
+      data-reveal
+      style={{ "--i": index } as React.CSSProperties}
+      className={`card glow-hover relative overflow-hidden px-4 py-3.5 pl-5 ${active ? "flash !border-brand" : ""} ${item.resolved ? "opacity-60" : ""}`}
     >
       <span aria-hidden className={`absolute inset-y-0 left-0 w-1 ${BAR[item.status]}`} />
       <div className="flex items-center justify-between gap-3">
@@ -87,8 +91,9 @@ function ItemRow({
         <button
           type="button"
           onClick={() => onSelect(item.id)}
-          className="mt-2 block w-full rounded-lg border-l-2 border-slate-300 bg-slate-50 px-3 py-1.5 text-left text-sm italic text-slate-600 transition hover:border-brand hover:bg-indigo-50 hover:text-ink"
-          title="Show in the original text"
+          className="mt-2 block w-full rounded-lg border-l-2 border-white/15 bg-surface-2 px-3 py-1.5 text-left text-sm italic text-ink/80 transition hover:border-brand hover:bg-brand/15 hover:text-ink"
+          data-bs-toggle="tooltip"
+          data-bs-title="Show in the original text"
         >
           “{item.quote}”
         </button>
@@ -119,13 +124,13 @@ function ItemRow({
               placeholder="What did the client confirm?"
               className="min-w-0 flex-1 rounded-lg border border-line px-2 py-1.5 text-sm focus:border-brand focus:outline-none"
             />
-            <button className="rounded-lg bg-ink px-3 py-1.5 text-sm text-white">Save</button>
+            <button className="rounded-lg bg-brand px-3 py-1.5 text-sm text-white">Save</button>
             <button type="button" onClick={() => setEditing(false)} className="px-2 text-sm text-muted">
               Cancel
             </button>
           </form>
         ) : (
-          <button type="button" onClick={() => setEditing(true)} className="mt-3 rounded-lg bg-indigo-50 px-3 py-1.5 text-sm font-medium text-indigo-700 hover:bg-indigo-100">
+          <button type="button" onClick={() => setEditing(true)} className="mt-3 rounded-lg bg-brand/15 px-3 py-1.5 text-sm font-medium text-indigo-300 hover:bg-brand/25">
             Client already answered this? Add it
           </button>
         ))}

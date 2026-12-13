@@ -1,0 +1,66 @@
+// Bootstrap 5.3, components only. Its reboot and utility classes are left out on
+// purpose: they would override Tailwind (e.g. .p-4, .text-muted use !important).
+$font-family-sans-serif: var(--font-geist), ui-sans-serif, system-ui, "Segoe UI", Roboto, Arial, sans-serif;
+$primary: #6366f1;
+$enable-shadows: false;
+$enable-dark-mode: true;
+
+@import "bootstrap/scss/functions";
+@import "bootstrap/scss/variables";
+@import "bootstrap/scss/variables-dark";
+@import "bootstrap/scss/maps";
+@import "bootstrap/scss/mixins";
+@import "bootstrap/scss/utilities"; // the map only; utilities/api (the classes) is not imported
+@import "bootstrap/scss/root";
+@import "bootstrap/scss/transitions";
+@import "bootstrap/scss/accordion";
+@import "bootstrap/scss/progress";
+@import "bootstrap/scss/toasts";
+@import "bootstrap/scss/tooltip";
+@import "bootstrap/scss/spinners";
+@import "bootstrap/scss/close";
+
+// Match Bootstrap's dark theme to the GapLens palette.
+[data-bs-theme="dark"] {
+  --bs-body-bg: #11141d;
+  --bs-body-color: #e7e9f0;
+  --bs-border-color: #262b3b;
+  --bs-secondary-color: #8d95a8;
+  --bs-tertiary-bg: #171b27;
+  --bs-emphasis-color: #fff;
+}
+.accordion {
+  --bs-accordion-bg: #11141d;
+  --bs-accordion-border-color: #262b3b;
+  --bs-accordion-border-radius: 1rem;
+  --bs-accordion-inner-border-radius: calc(1rem - 1px);
+  --bs-accordion-btn-padding-x: 1rem;
+  --bs-accordion-btn-padding-y: 0.85rem;
+  --bs-accordion-body-padding-x: 1rem;
+  --bs-accordion-body-padding-y: 0.25rem 1rem 1rem;
+  --bs-accordion-active-bg: rgba(99, 102, 241, 0.12);
+  --bs-accordion-active-color: #c7d2fe;
+  --bs-accordion-btn-focus-box-shadow: 0 0 0 0.2rem rgba(99, 102, 241, 0.35);
+}
+.accordion-button {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.progress,
+.progress-stacked {
+  --bs-progress-bg: #1d2230;
+  --bs-progress-height: 0.5rem;
+  --bs-progress-border-radius: 999px;
+}
+.toast {
+  --bs-toast-bg: rgba(23, 27, 39, 0.92);
+  --bs-toast-border-color: #2f3547;
+  --bs-toast-color: #e7e9f0;
+  --bs-toast-max-width: 22rem;
+  backdrop-filter: blur(10px);
+}
+.tooltip {
+  --bs-tooltip-bg: #e7e9f0;
+  --bs-tooltip-color: #0b0d14;
+  --bs-tooltip-font-size: 0.75rem;
+}

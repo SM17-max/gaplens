@@ -34,7 +34,8 @@ export default function SourceText({
         className={`hl hl-${status}`}
         tabIndex={0}
         role="button"
-        title={`${s.status === "unclear" ? "Unclear" : "Confirmed"}: ${s.label}`}
+        data-bs-toggle="tooltip"
+        data-bs-title={`${s.status === "unclear" ? "Unclear" : "Confirmed"}: ${s.label}`}
         aria-label={`${s.status}: ${s.label}`}
         onClick={() => onSelect(s.id)}
         onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onSelect(s.id))}

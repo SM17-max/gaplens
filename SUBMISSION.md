@@ -41,7 +41,7 @@ Upload it to Google Drive, set sharing to "Anyone with the link" as Viewer, open
 
 ## Technology and implementation details
 
-- **Frontend and backend:** Next.js 16 (App Router), TypeScript, React 19, Tailwind CSS 4. Deployed on Vercel.
+- **Frontend and backend:** Next.js 16 (App Router), TypeScript, React 19, Tailwind CSS 4, Bootstrap 5.3 components (accordion, progress, toast, tooltip, spinner) and Bootstrap Icons. Dark theme with scroll animations (reveal on scroll, scroll progress bar, parallax hero), all switched off when the user asks for reduced motion. Deployed on Vercel.
 - **Analysis engine** (`lib/engine/`, plain TypeScript, runs in the browser):
   - pattern-based extractor
   - vague-term and hedge detection

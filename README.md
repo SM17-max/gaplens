@@ -77,7 +77,7 @@ paste ─► mask emails/phones/links (browser) ─┬─► rule engine (browse
 | AI provider adapter (Gemini → Groq, Zod-validated) | `lib/ai/provider.ts`, `app/api/analyse/route.ts` |
 | UI | `components/` |
 
-**Stack:** Next.js 16 (App Router) + TypeScript, React 19, Tailwind CSS 4, Zod 4, Vitest. Optional Google Gemini / Groq APIs. No database: drafts are saved only in the user's browser (localStorage).
+**Stack:** Next.js 16 (App Router) + TypeScript, React 19, Tailwind CSS 4, Bootstrap 5.3 (components and Bootstrap Icons; dark theme), Zod 4, Vitest. Optional Google Gemini / Groq APIs. No database: drafts are saved only in the user's browser (localStorage).
 
 ## Privacy & responsible design
 
