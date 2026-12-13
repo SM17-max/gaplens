@@ -54,7 +54,8 @@ async function withTimeout<T>(ms: number, fn: (signal: AbortSignal) => Promise<T
 }
 
 async function callGemini(text: string, signal: AbortSignal): Promise<string> {
-  const model = process.env.GEMINI_MODEL || "gemini-2.5-flash";
+  // An alias that always points at Google's current fast model (pinned model names get retired).
+  const model = process.env.GEMINI_MODEL || "gemini-flash-lite-latest";
   const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
     method: "POST",
     signal,
@@ -117,11 +118,16 @@ export async function proposeWithAi(text: string): Promise<AiResult> {
   if (process.env.GROQ_API_KEY) attempts.push(["Groq", callGroq]);
   let lastError: unknown;
   for (const [name, call] of attempts) {
-    try {
-      const raw = await withTimeout(15000, (signal) => call(text, signal));
-      return { proposals: parseProposals(raw), provider: name };
-    } catch (e) {
-      lastError = e;
+    // One quick retry when the provider is briefly overloaded (503) or rate-limited (429).
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const raw = await withTimeout(25000, (signal) => call(text, signal));
+        return { proposals: parseProposals(raw), provider: name };
+      } catch (e) {
+        lastError = e;
+        if (!(e instanceof Error && / (429|503)$/.test(e.message)) || attempt === 1) break;
+        await new Promise((r) => setTimeout(r, 1200));
+      }
     }
   }
   throw lastError ?? new Error("no provider configured");

@@ -53,8 +53,8 @@ Upload it to Google Drive, set sharing to "Anyone with the link" as Viewer, open
 
   It is deterministic, so the same input always gives the same output.
 - **AI assist (optional):**
-  - a server route (`app/api/analyse`) calls Google Gemini, with Groq as backup
-  - temperature 0, JSON output validated with Zod, 15-second timeout
+  - a server route (`app/api/analyse`) calls Google Gemini (`gemini-flash-lite-latest`, about 2 s per request), with Groq as backup; if both fail the rule engine result stands
+  - temperature 0, JSON output validated with Zod, 25-second timeout, one retry when the provider is briefly overloaded
   - per-IP rate limit; keys stay server-side
   - the browser merges AI proposals only after the evidence lock has checked them
 - **Quality:**

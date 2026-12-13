@@ -7,6 +7,8 @@ import { z } from "zod";
 import { aiProvider, proposeWithAi } from "@/lib/ai/provider";
 
 export const runtime = "nodejs";
+// Gemini can take 10-20 s; allow for it on Vercel.
+export const maxDuration = 30;
 
 const Body = z.object({ text: z.string().min(3).max(6000) });
 
@@ -45,7 +47,12 @@ export async function POST(req: Request) {
   try {
     const { proposals, provider } = await proposeWithAi(text);
     return NextResponse.json({ proposals, provider });
-  } catch {
-    return NextResponse.json({ error: "AI provider unavailable" }, { status: 502 });
+  } catch (e) {
+    // Report only a safe, short reason (HTTP status, timeout or bad output), never request text or keys.
+    const msg = e instanceof Error ? e.message : "";
+    const reason =
+      e instanceof Error && e.name === "AbortError" ? "timed out" : /^(Gemini|Groq) \d{3}$/.test(msg) ? msg : e instanceof SyntaxError ? "unreadable output" : "error";
+    console.error(`AI provider unavailable: ${reason}`);
+    return NextResponse.json({ error: "AI provider unavailable", reason }, { status: 502 });
   }
 }
