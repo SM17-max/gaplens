@@ -19,7 +19,8 @@ Update the Round 1 PDF with: the final name (GapLens), the architecture diagram 
 4. **Vague-term detection**: 210+ terms in 14 groups (speed, style, scope, quality, comparisons such as "like Swiggy", budget words, hedges). Each one has the reason it is a problem and a ready question.
 5. **Hedge detection**: "Android first, maybe iOS later" confirms Android and marks iOS as Unclear.
 6. **Relative timing kept Unclear**: "in 2 months" and "before Diwali" are never turned into an invented date.
-7. **Missing decisions** come from a fixed checklist per project type (website, online store, mobile app, web app, design, content, general), never from AI guesses.
+   **Launch dates are not deadlines**: a date counts as the deadline only when the client ties it to the work ("live by 15 March", "deadline is 10 Feb"). "Our branch opens on 15 March" shows as "Date mentioned", the deadline stays "To be confirmed", and the top question asks "Must the work be finished before 15 March?"
+7. **Missing decisions** come from a fixed checklist per project type (website, online store, mobile app, web app, design, content, general), never from AI guesses. The project type ignores assets named only as context: "a logo… used on our website" is a design job, not a website.
 8. **Editable brief** built only from confirmed details. Unresolved fields read "To be confirmed", and each field shows the quotes it came from.
 9. **Editable deliverables checklist**: tick, edit, remove and add items. Open scope shows as "To be confirmed".
 10. **Prioritised client questions**: one per decision, ranked by impact on scope, cost and time, and quoting the client's own vague words. Shows the top 7, with the rest one click away. Questions can be reordered, edited, removed or added.
@@ -27,7 +28,7 @@ Update the Round 1 PDF with: the final name (GapLens), the architecture diagram 
 12. **Client reply loop**: paste the client's answer and every point it settles is confirmed with a quote from the reply, tagged "From client reply". Answered vague items show "Answered later ✓", readiness is recalculated, and the user's own edits are kept.
 13. **Manual confirmation**: when the client answered by phone, the user can fill in a Missing item themselves; it is tagged "Added by you".
 14. **Readiness score**: the share of required decisions that are actually confirmed.
-15. **Evidence lock for AI assist** (optional): AI proposals must quote the request. Code checks every quote, and anything not found is downgraded to a question.
+15. **Evidence lock for AI assist** (optional): AI proposals must quote the request. Code checks every quote, and anything not found is downgraded to a question. Code also re-checks the status: a quote that is tentative ("maybe add payments later") or contains a vague word for the same decision ("deliver it quickly") is downgraded to Unclear, whatever the AI says.
 16. **No-AI mode**: the whole workflow runs without any API key or network call.
 17. **Privacy**: emails, phone numbers and links are masked in the browser before analysis. There is no database, and drafts stay in the user's browser.
 18. **Accessibility and responsive layout**: status is shown with text and icons as well as colour, highlights are keyboard-focusable, the layout works on mobile, and copy feedback is announced to screen readers.
@@ -56,7 +57,7 @@ Update the Round 1 PDF with: the final name (GapLens), the architecture diagram 
   - per-IP rate limit; keys stay server-side
   - the browser merges AI proposals only after the evidence lock has checked them
 - **Quality:**
-  - 45 Vitest unit tests: the problem statement's own example, quote-position integrity on every sample, the evidence lock rejecting invented facts, the reply loop, edit preservation, privacy masking, AI output parsing, WhatsApp/email clean-up, Hinglish and quote risk
+  - 55 Vitest unit tests: the problem statement's own example, quote-position integrity on every sample, the evidence lock rejecting invented facts and downgrading hedged or vague AI items, launch dates vs deadlines, design vs website detection, the reply loop, edit preservation, privacy masking, AI output parsing, WhatsApp/email clean-up, Hinglish and quote risk
   - TypeScript strict mode
   - GitHub Actions CI runs typecheck, tests and build on every push
 - **Libraries used:** next, react, react-dom, zod, tailwindcss, vitest (all MIT or Apache-2.0). No UI templates.
@@ -69,13 +70,15 @@ Update the Round 1 PDF with: the final name (GapLens), the architecture diagram 
 | AI model proposes Missing items | Missing items come only from the fixed checklist (as planned), and the AI's "missing" output is ignored in code | Repeatable results; the AI cannot invent gaps |
 | Evidence lock: unverified AI items "downgraded" | Unverified AI items become questions (Missing), never Confirmed or Unclear | Unclear items must quote the text; an unverified item has no quote |
 | — | Added hedge detection ("maybe X later") and relative-date handling | Found while testing: these were wrongly shown as confirmed facts |
+| Evidence lock checks that the AI's quote exists | It also checks the status: hedged or vague quotes cannot be Confirmed | Found in testing: a real quote such as "Maybe add payments later" was still shown as a confirmed feature |
+| Plan's own example: a quoted date may not be the deadline | Implemented as a rule: only a date with a deadline cue settles the deadline | Found in testing: "branch opens on 15 March" was being treated as the deadline |
 | — | Added manual "client already answered" confirmation and an origin tag on every item | Builders often get answers by phone; the tag keeps the brief traceable |
 | Single pasted request | Also accepts WhatsApp chat exports and email threads, with speaker selection | Requests in India mostly arrive on WhatsApp; pasting a raw export made chat dates look like deadlines and mixed the freelancer's offers into the client's decisions |
 | English only | Hinglish vague words, hedges, timing and budgets | Many real client messages mix Hindi and English |
 | — | Added the fixed-price quote risk check and PDF export with an evidence table | Readiness says how complete a brief is; freelancers also need to know whether it is safe to quote, and a brief the client can sign |
 | Playwright end-to-end tests | Manual browser testing of the full flow on desktop and mobile this round; Playwright moves to Round 3 | Time in the 72-hour window went to the core workflow |
 | Optional local Ollama provider | Not included | Not needed for a hosted demo |
-| Corpus of 30–40 real requests measured in CI | 6 built-in examples plus 45 unit tests; the full corpus is Round 3 improvement 1 | Needs anonymised real requests from freelancers |
+| Corpus of 30–40 real requests measured in CI | 6 built-in examples plus 55 unit tests; the full corpus is Round 3 improvement 1 | Needs anonymised real requests from freelancers |
 
 ## Three major improvements for Round 3
 
