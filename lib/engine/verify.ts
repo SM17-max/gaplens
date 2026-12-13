@@ -1,9 +1,13 @@
 // Evidence lock. The AI only proposes; this code decides. An AI item keeps a
 // Confirmed or Unclear status only if its quote really appears in the text.
 // Otherwise it is downgraded to a question, so a guess is never shown as a fact.
+// Code also re-checks the STATUS: a quote that is hedged ("maybe ... later") or
+// contains a vague term for the same decision ("deliver it quickly") cannot be
+// Confirmed, whatever the AI says.
 
-import { newId } from "./extract";
-import type { Category, Item, Status } from "./types";
+import { hedgeIn, newId } from "./extract";
+import type { Category, Item, Status, VagueHit } from "./types";
+import { findVague } from "./vague";
 
 export interface Proposal {
   category: Category;
@@ -37,24 +41,41 @@ export interface VerifyResult {
   downgraded: number;
 }
 
+/**
+ * Status guard for a located AI quote. Returns the reason to downgrade a
+ * Confirmed proposal to Unclear, or null if Confirmed is supported by the text.
+ */
+export function statusGuard(text: string, category: Category, start: number, end: number, vague: VagueHit[] = findVague(text)): { note: string; question?: string } | null {
+  const v = vague.find((h) => h.category === category && h.start < end && h.end > start);
+  if (v) return { note: `Downgraded by code: the quote contains the vague term "${v.quote}". ${v.why}`, question: v.question };
+  if (category !== "deliverables") {
+    const h = hedgeIn(text, start, end);
+    if (h) return { note: `Downgraded by code: hedged with "${h.word}", so it is mentioned but not decided.`, question: `You wrote "${h.clause}". Is this required in the first version, or can it wait?` };
+  }
+  return null;
+}
+
 export function verifyProposals(text: string, proposals: Proposal[]): VerifyResult {
   let downgraded = 0;
   const items: Item[] = [];
+  const vague = findVague(text);
   for (const p of proposals) {
     // Missing items come only from the fixed checklist, never from the AI.
     if (p.status === "missing") continue;
     const span = locate(text, p.quote);
     if (span) {
+      const guard = p.status === "confirmed" ? statusGuard(text, p.category, span.start, span.end, vague) : null;
+      const status: Status = guard ? "unclear" : p.status;
       items.push({
         id: newId("a"),
         category: p.category,
         label: p.label,
-        status: p.status,
+        status,
         quote: text.slice(span.start, span.end),
         start: span.start,
         end: span.end,
-        note: p.note,
-        question: p.status === "unclear" ? p.question : undefined,
+        note: guard ? guard.note : p.note,
+        question: status === "unclear" ? (guard?.question ?? p.question) : undefined,
         origin: "request",
         engine: "ai",
       });

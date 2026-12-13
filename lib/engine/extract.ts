@@ -60,14 +60,37 @@ const TYPE_RULES: { type: ProjectType; label: string; re: RegExp }[] = [
   { type: "content", label: "Content", re: /\b(blog posts?|articles?|copywriting|copy for|content writing|product descriptions)\b/i },
 ];
 
+/**
+ * "used on our website", "link it to my existing site": an existing asset named as
+ * context, not something to build. (A change verb such as "redesign our website"
+ * still counts as a deliverable.)
+ */
+const CONTEXT_BEFORE = /\b(on|for|in|to|from|into|with|via|through|of|at)\s+(our|my|your|the|their)\s+(existing\s+|current\s+|old\s+|own\s+)?$/i;
+
+function firstDeliverableMatch(text: string, re: RegExp): RegExpExecArray | null {
+  const g = new RegExp(re.source, re.flags.includes("g") ? re.flags : re.flags + "g");
+  let m: RegExpExecArray | null;
+  while ((m = g.exec(text))) {
+    if (!CONTEXT_BEFORE.test(text.slice(Math.max(0, m.index - 40), m.index))) return m;
+    if (m[0].length === 0) g.lastIndex++;
+  }
+  return null;
+}
+
+function deliverableLabel(type: ProjectType, fallback: string, matched: string): string {
+  if (type === "mobile_app" || type === "website" || type === "ecommerce" || type === "web_app") return fallback;
+  if (type === "design" && /logo/i.test(matched)) return "Logo";
+  return cap(matched);
+}
+
 export function detectProjectType(text: string): { type: ProjectType; hits: Hit[] } {
   const hits: Hit[] = [];
   let type: ProjectType = "general";
   for (const r of TYPE_RULES) {
-    const m = r.re.exec(text);
+    const m = firstDeliverableMatch(text, r.re);
     if (!m) continue;
     if (type === "general") type = r.type;
-    hits.push({ category: "deliverables", label: r.type === "mobile_app" || r.type === "website" || r.type === "ecommerce" || r.type === "web_app" ? r.label : cap(m[0]), status: "confirmed", start: m.index, end: m.index + m[0].length });
+    hits.push({ category: "deliverables", label: deliverableLabel(r.type, r.label, m[0]), status: "confirmed", start: m.index, end: m.index + m[0].length });
   }
   return { type, hits };
 }
@@ -116,7 +139,9 @@ function pageHits(text: string): Hit[] {
 
 const FEATURES: { label: string; re: RegExp; category?: Category }[] = [
   { label: "Contact form", re: /\b(contact|enquiry|inquiry|lead) form\b/i },
-  { label: "Online booking / appointments", re: /\b(online booking|book(ing)? (appointments?|slots?|tables?|rooms?)|appointment (booking|scheduling)|booking (form|feature|system))\b/i },
+  { label: "Online ordering", re: /\b(online orders?|order(ing)? online|place (an |their |your )?orders?|take orders?|accept orders?)\b/i },
+  { label: "Menu display", re: /\b((see|view|browse|show|display) (our |the )?menu|online menu|digital menu|menu page)\b/i },
+  { label: "Online booking / appointments", re: /\b(online booking|book(ing)? (an? |the |their )?(appointments?|slots?|tables?|rooms?|sessions?|classes?)|appointment (booking|scheduling)|booking (form|feature|system))\b/i },
   { label: "Online payments", re: /\b(online payments?|payment gateway|accept payments?|pay online|upi payments?|card payments?)\b/i },
   { label: "User login / accounts", re: /\b(user (login|accounts?|registration|profiles?)|log ?in|sign ?up|sign ?in|authentication|register (an )?account)\b/i },
   { label: "Admin panel / CMS", re: /\b(admin (panel|dashboard|area)|cms|content management|edit (the )?content (myself|ourselves))\b/i },
@@ -175,6 +200,9 @@ function platformHits(text: string): Hit[] {
 
 // ---------- Dates ----------
 
+/** Words just before a date that make it a deadline rather than a date mentioned for context. */
+const DEADLINE_CUE = /\b(by|before|until|till|deadline|due|ready|live|launch(ed|ing)?|done|deliver(ed|y)?|finish(ed)?|complete(d)?|need(ed)? (it|this)|want (it|this)|no later than|latest|on or before|tak|pehle)\b/gi;
+
 const MONTH = "(jan(uary)?|feb(ruary)?|mar(ch)?|apr(il)?|may|june?|july?|aug(ust)?|sep(t(ember)?)?|oct(ober)?|nov(ember)?|dec(ember)?)";
 
 function dateHits(text: string): Hit[] {
@@ -186,7 +214,24 @@ function dateHits(text: string): Hit[] {
     /\b\d{4}-\d{2}-\d{2}\b/i,
   ];
   for (const re of explicit) {
-    hits.push(...scan(text, re, (m) => ({ category: "deadline", label: `Date: ${m[0]}`, status: "confirmed" })));
+    hits.push(
+      ...scan(text, re, (m) => {
+        // "live by 15 March" is a deadline. "Our branch opens on 15 March" is a date
+        // mentioned for context: treating it as the deadline would be an assumption.
+        const sentenceStart = Math.max(text.slice(0, m.index).search(/[^.!?\n]*$/), 0);
+        const before = text.slice(sentenceStart, m.index);
+        const cues = [...before.matchAll(DEADLINE_CUE)].filter((c) => before.length - c.index! <= 30);
+        if (cues.length) return { category: "deadline", label: `Date: ${m[0]}`, status: "confirmed" };
+        const clause = text.slice(sentenceStart, m.index + m[0].length + Math.max(0, text.slice(m.index + m[0].length).search(/[.!?\n]|$/))).trim();
+        return {
+          category: "deadline",
+          label: `Date mentioned: ${m[0]}`,
+          status: "unclear",
+          note: "A date is mentioned, but not as the deadline for this work.",
+          question: `You mentioned ${m[0]} ("${clause}"). Must the work be finished before ${m[0]}? If not, what is the deadline, and is it fixed?`,
+        };
+      }),
+    );
   }
   // Relative dates are real information but need an anchor, so they stay Unclear.
   const relative = [
@@ -283,20 +328,26 @@ const HEDGE = /\b(maybe|possibly|perhaps|might|probably|optional(ly)?|if possibl
  * A confirmed point inside a hedged clause ("maybe iOS later") was not really
  * decided, so it becomes Unclear. The clause runs between punctuation marks.
  */
+export function hedgeIn(text: string, start: number, end: number): { word: string; clause: string } | null {
+  const before = text.slice(0, start);
+  const clauseStart = Math.max(before.search(/[^.,;!?\n]*$/), 0);
+  const restIdx = text.slice(end).search(/[.,;!?\n]/);
+  const clauseEnd = restIdx === -1 ? text.length : end + restIdx;
+  const clause = text.slice(clauseStart, clauseEnd);
+  const m = HEDGE.exec(clause);
+  return m ? { word: m[0], clause: clause.trim() } : null;
+}
+
 function hedge(text: string, h: Hit): Hit {
   if (h.status !== "confirmed" || h.category === "deliverables") return h;
-  const before = text.slice(0, h.start);
-  const clauseStart = Math.max(before.search(/[^.,;!?\n]*$/), 0);
-  const restIdx = text.slice(h.end).search(/[.,;!?\n]/);
-  const clauseEnd = restIdx === -1 ? text.length : h.end + restIdx;
-  const m = HEDGE.exec(text.slice(clauseStart, clauseEnd));
-  if (!m) return h;
+  const found = hedgeIn(text, h.start, h.end);
+  if (!found) return h;
   const what = h.label.replace(/^(Date|Budget|Timing): /, "");
   return {
     ...h,
     status: "unclear",
-    note: `Hedged with "${m[0]}": mentioned, but not decided.`,
-    question: `You wrote "${text.slice(clauseStart, clauseEnd).trim()}". Is ${what} required in the first version, or can it wait?`,
+    note: `Hedged with "${found.word}": mentioned, but not decided.`,
+    question: `You wrote "${found.clause}". Is ${what} required in the first version, or can it wait?`,
   };
 }
 
