@@ -5,6 +5,9 @@ import type { Item, Status } from "@/lib/engine/types";
 import { CATEGORY_LABELS } from "@/lib/engine/types";
 import { OriginTag, StatusBadge } from "./ui";
 
+const DOT: Record<Status, string> = { confirmed: "bg-emerald-500", unclear: "bg-amber-500", missing: "bg-rose-500" };
+const BAR: Record<Status, string> = { confirmed: "bg-emerald-400", unclear: "bg-amber-400", missing: "bg-rose-400" };
+
 const GROUPS: { status: Status; title: string; hint: string }[] = [
   { status: "confirmed", title: "Confirmed", hint: "Stated by the client. Each one quotes their words." },
   { status: "unclear", title: "Unclear", hint: "Mentioned, but vague or hedged. Needs the client's answer." },
@@ -28,17 +31,19 @@ export default function ReviewList({
         const list = items.filter((i) => i.status === g.status);
         return (
           <section key={g.status} aria-labelledby={`grp-${g.status}`}>
-            <div className="mb-2 flex items-baseline gap-2">
-              <h3 id={`grp-${g.status}`} className="text-base font-semibold">
-                {g.title} <span className="text-muted">({list.length})</span>
+            <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1">
+              <h3 id={`grp-${g.status}`} className="flex items-center gap-2 text-base font-semibold">
+                <span aria-hidden className={`size-2.5 rounded-full ${DOT[g.status]}`} />
+                {g.title}
+                <span className="rounded-full bg-slate-200/70 px-2 text-xs font-medium tabular-nums text-slate-700">{list.length}</span>
               </h3>
               <p className="text-xs text-muted">{g.hint}</p>
             </div>
             {list.length === 0 ? (
-              <p className="rounded-lg border border-dashed border-line px-3 py-2 text-sm text-muted">None.</p>
+              <p className="rounded-xl border border-dashed border-line bg-white/60 px-3 py-3 text-sm text-muted">None.</p>
             ) : (
               // Confirmed lists get long; two columns keep Unclear and Missing in view.
-              <ul className={g.status === "confirmed" ? "grid gap-2 sm:grid-cols-2" : "space-y-2"}>
+              <ul className={g.status === "confirmed" ? "grid gap-2.5 sm:grid-cols-2 2xl:grid-cols-3" : "grid gap-2.5"}>
                 {list.map((i) => (
                   <ItemRow key={i.id} item={i} active={selected === i.id} onConfirmMissing={onConfirmMissing} onSelect={onSelect} />
                 ))}
@@ -67,16 +72,14 @@ function ItemRow({
   return (
     <li
       id={`item-${item.id}`}
-      className={`rounded-xl border bg-white p-3 shadow-sm ${active ? "flash border-brand" : "border-line"} ${item.resolved ? "opacity-60" : ""}`}
+      className={`card relative overflow-hidden px-4 py-3.5 pl-5 ${active ? "flash !border-brand" : ""} ${item.resolved ? "opacity-60" : ""}`}
     >
-      <div className="flex flex-wrap items-center gap-2">
+      <span aria-hidden className={`absolute inset-y-0 left-0 w-1 ${BAR[item.status]}`} />
+      <div className="flex items-center justify-between gap-3">
+        <p className="truncate text-[11px] font-semibold uppercase tracking-wider text-muted">{CATEGORY_LABELS[item.category]}</p>
         <StatusBadge status={item.status} />
-        <span className="text-xs font-medium uppercase tracking-wide text-muted">{CATEGORY_LABELS[item.category]}</span>
-        <span className="ml-auto">
-          <OriginTag origin={item.origin} engine={item.engine} />
-        </span>
       </div>
-      <p className="mt-1.5 font-medium">
+      <p className="mt-1 font-semibold leading-snug">
         {item.label}
         {item.resolved && <span className="ml-2 text-xs font-normal text-ok">Answered later ✓</span>}
       </p>
@@ -84,15 +87,18 @@ function ItemRow({
         <button
           type="button"
           onClick={() => onSelect(item.id)}
-          className="mt-1 block text-left text-sm text-muted hover:text-ink"
+          className="mt-2 block w-full rounded-lg border-l-2 border-slate-300 bg-slate-50 px-3 py-1.5 text-left text-sm italic text-slate-600 transition hover:border-brand hover:bg-indigo-50 hover:text-ink"
           title="Show in the original text"
         >
-          <span className="font-serif text-lg leading-none text-slate-400">“</span>
-          <span className="italic">{item.quote}</span>
-          <span className="font-serif text-lg leading-none text-slate-400">”</span>
+          “{item.quote}”
         </button>
       )}
-      {item.note && <p className="mt-1 text-xs text-muted">{item.note}</p>}
+      {item.note && <p className="mt-2 text-xs leading-5 text-muted">{item.note}</p>}
+      {(item.origin !== "request" || item.engine === "ai") && (
+        <div className="mt-2">
+          <OriginTag origin={item.origin} engine={item.engine} />
+        </div>
+      )}
       {item.status === "missing" &&
         (editing ? (
           <form
@@ -119,7 +125,7 @@ function ItemRow({
             </button>
           </form>
         ) : (
-          <button type="button" onClick={() => setEditing(true)} className="mt-2 text-sm font-medium text-brand hover:underline">
+          <button type="button" onClick={() => setEditing(true)} className="mt-3 rounded-lg bg-indigo-50 px-3 py-1.5 text-sm font-medium text-indigo-700 hover:bg-indigo-100">
             Client already answered this? Add it
           </button>
         ))}

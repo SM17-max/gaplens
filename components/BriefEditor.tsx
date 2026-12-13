@@ -9,7 +9,7 @@ export function BriefFields({ fields, onChange }: { fields: BriefField[]; onChan
       {fields.map((f) => {
         const tbc = f.value.trim() === TBC || !f.value.trim();
         return (
-          <div key={f.key} className="rounded-xl border border-line bg-white p-3 shadow-sm">
+          <div key={f.key} className="card p-4">
             <div className="flex items-center justify-between gap-2">
               <label htmlFor={`f-${f.key}`} className="text-sm font-semibold">
                 {f.title}
@@ -25,12 +25,12 @@ export function BriefFields({ fields, onChange }: { fields: BriefField[]; onChan
             <textarea
               id={`f-${f.key}`}
               value={f.value}
-              rows={Math.min(4, Math.max(1, Math.ceil(f.value.length / 70)))}
+              rows={Math.min(6, Math.max(1, Math.ceil(f.value.length / 55)))}
               onChange={(e) => onChange(fields.map((x) => (x.key === f.key ? { ...x, value: e.target.value, edited: true } : x)))}
-              className={`mt-1.5 w-full resize-y rounded-lg border border-line px-2.5 py-1.5 text-sm focus:border-brand focus:outline-none ${tbc && !f.edited ? "italic text-muted" : ""}`}
+              className={`autogrow mt-2 w-full resize-y rounded-lg border border-transparent bg-slate-50 px-3 py-2 text-sm leading-6 hover:border-line focus:border-brand focus:bg-white focus:outline-none focus:ring-4 focus:ring-indigo-100 ${tbc && !f.edited ? "italic text-muted" : ""}`}
             />
             {f.sources.length > 0 && !f.edited && (
-              <p className="mt-1 truncate text-xs text-muted" title={f.sources.join(" · ")}>
+              <p className="mt-2 line-clamp-2 text-xs leading-5 text-muted" title={f.sources.join(" · ")}>
                 Source: {f.sources.map((s) => `“${s}”`).join(", ")}
               </p>
             )}
@@ -45,9 +45,9 @@ export function Checklist({ rows, onChange }: { rows: ChecklistRow[]; onChange: 
   const [draft, setDraft] = useState("");
   return (
     <div>
-      <ul className="space-y-1.5">
+      <ul className="card divide-y divide-line overflow-hidden">
         {rows.map((r) => (
-          <li key={r.id} className="group flex items-center gap-2 rounded-lg border border-line bg-white px-3 py-2">
+          <li key={r.id} className="group flex items-center gap-3 px-3.5 py-2.5 hover:bg-slate-50">
             <input
               type="checkbox"
               id={`ck-${r.id}`}
@@ -69,7 +69,7 @@ export function Checklist({ rows, onChange }: { rows: ChecklistRow[]; onChange: 
               type="button"
               aria-label={`Remove ${r.text}`}
               onClick={() => onChange(rows.filter((x) => x.id !== r.id))}
-              className="px-1 text-muted opacity-60 hover:text-miss group-hover:opacity-100"
+              className="rounded px-1.5 text-muted opacity-40 hover:bg-miss-bg hover:text-miss group-hover:opacity-100 focus:opacity-100"
             >
               ✕
             </button>
@@ -77,7 +77,7 @@ export function Checklist({ rows, onChange }: { rows: ChecklistRow[]; onChange: 
         ))}
       </ul>
       <form
-        className="mt-2 flex gap-2"
+        className="mt-3 flex gap-2"
         onSubmit={(e) => {
           e.preventDefault();
           if (!draft.trim()) return;
@@ -93,7 +93,7 @@ export function Checklist({ rows, onChange }: { rows: ChecklistRow[]; onChange: 
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           placeholder="Add a deliverable…"
-          className="min-w-0 flex-1 rounded-lg border border-line bg-white px-3 py-2 text-sm focus:border-brand focus:outline-none"
+          className="min-w-0 flex-1 rounded-lg border border-line bg-white px-3 py-2 text-sm focus:border-brand focus:outline-none focus:ring-4 focus:ring-indigo-100"
         />
         <button className="rounded-lg border border-line bg-white px-3 py-2 text-sm font-medium hover:bg-slate-50">Add</button>
       </form>
@@ -121,11 +121,11 @@ export function QuestionsEditor({ questions, onChange }: { questions: EditableQu
   };
   return (
     <div>
-      <ol className="space-y-2">
+      <ol className="space-y-3">
         {questions.map((q, i) => (
-          <li key={q.id} className="rounded-xl border border-line bg-white p-3 shadow-sm">
+          <li key={q.id} className="card p-4">
             <div className="flex items-center gap-2 text-xs">
-              <span className="font-semibold tabular-nums">{i + 1}.</span>
+              <span className="grid size-6 place-items-center rounded-full bg-ink text-[11px] font-semibold text-white tabular-nums">{i + 1}</span>
               <span
                 className={`rounded-full px-2 py-0.5 font-semibold ${q.priority === 1 ? "bg-miss-bg text-miss" : q.priority === 2 ? "bg-warn-bg text-warn" : "bg-slate-100 text-muted"}`}
               >
@@ -151,7 +151,7 @@ export function QuestionsEditor({ questions, onChange }: { questions: EditableQu
               value={q.text}
               rows={2}
               onChange={(e) => onChange(questions.map((x) => (x.id === q.id ? { ...x, text: e.target.value, edited: true } : x)))}
-              className="mt-1.5 w-full resize-y rounded-lg border border-line px-2.5 py-1.5 text-sm focus:border-brand focus:outline-none"
+              className="autogrow mt-2.5 w-full resize-y rounded-lg border border-transparent bg-slate-50 px-3 py-2 text-[15px] leading-6 hover:border-line focus:border-brand focus:bg-white focus:outline-none focus:ring-4 focus:ring-indigo-100"
             />
           </li>
         ))}

@@ -11,26 +11,37 @@ const RISK_STYLE = {
   low: { box: "border-ok/30 bg-ok-bg", text: "text-ok", label: "Low" },
 } as const;
 
-/** "Can I send a fixed price yet?" panel shown next to readiness. */
+/** "Can I send a fixed price yet?" panel shown under the original request. */
 export function RiskPanel({ risk }: { risk: QuoteRisk }) {
   const s = RISK_STYLE[risk.level];
   return (
-    <section className={`rounded-2xl border p-4 ${s.box}`} aria-labelledby="risk-h">
-      <div className="flex items-baseline justify-between gap-2">
-        <h2 id="risk-h" className="text-sm font-semibold">
+    <section className={`rounded-2xl border p-5 ${s.box}`} aria-labelledby="risk-h">
+      <div className="flex items-center justify-between gap-2">
+        <h2 id="risk-h" className="text-xs font-semibold uppercase tracking-wider text-slate-700">
           Fixed-price quote risk
         </h2>
-        <span className={`text-sm font-bold ${s.text}`}>{s.label}</span>
+        <span className={`rounded-full bg-white px-2.5 py-0.5 text-xs font-bold ring-1 ring-inset ring-current/20 ${s.text}`}>{s.label}</span>
       </div>
-      <p className="mt-1 text-sm">{risk.advice}</p>
+      <p className="mt-2 text-sm leading-6">{risk.advice}</p>
       {risk.reasons.length > 0 && (
-        <ul className="mt-2 list-disc space-y-0.5 pl-5 text-xs text-muted">
+        <ul className="mt-2 list-disc space-y-0.5 pl-5 text-xs leading-5 text-slate-600">
           {risk.reasons.slice(0, 6).map((r) => (
             <li key={r}>{r}</li>
           ))}
         </ul>
       )}
     </section>
+  );
+}
+
+/** Compact version for the summary bar. */
+export function RiskChip({ risk }: { risk: QuoteRisk }) {
+  const s = RISK_STYLE[risk.level];
+  return (
+    <div className={`rounded-xl border px-3 py-2 ${s.box}`} title={risk.advice}>
+      <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Quote risk</p>
+      <p className={`text-2xl font-semibold leading-tight ${s.text}`}>{s.label}</p>
+    </div>
   );
 }
 
