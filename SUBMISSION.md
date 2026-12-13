@@ -53,7 +53,7 @@ Upload it to Google Drive, set sharing to "Anyone with the link" as Viewer, open
 
   It is deterministic, so the same input always gives the same output.
 - **AI assist (optional):**
-  - a server route (`app/api/analyse`) calls Google Gemini (`gemini-flash-lite-latest`, about 2 s per request), with Groq as backup; if both fail the rule engine result stands
+  - a server route (`app/api/analyse`) calls Google Gemini (`gemini-flash-lite-latest`, about 2 s per request), with Groq supported in code as a backup (no Groq key is set on the live site); if AI fails the rule engine result stands
   - temperature 0, JSON output validated with Zod, 25-second timeout, one retry when the provider is briefly overloaded
   - per-IP rate limit; keys stay server-side
   - the browser merges AI proposals only after the evidence lock has checked them
@@ -61,7 +61,7 @@ Upload it to Google Drive, set sharing to "Anyone with the link" as Viewer, open
   - 55 Vitest unit tests: the problem statement's own example, quote-position integrity on every sample, the evidence lock rejecting invented facts and downgrading hedged or vague AI items, launch dates vs deadlines, design vs website detection, the reply loop, edit preservation, privacy masking, AI output parsing, WhatsApp/email clean-up, Hinglish and quote risk
   - TypeScript strict mode
   - GitHub Actions CI runs typecheck, tests and build on every push
-- **Libraries used:** next, react, react-dom, zod, tailwindcss, vitest (all MIT or Apache-2.0). No UI templates.
+- **Libraries used:** next, react, react-dom, zod, tailwindcss, bootstrap, bootstrap-icons, @popperjs/core, sass, vitest (all MIT or Apache-2.0). No UI templates.
 
 ## Changes made to the original plan
 
@@ -90,7 +90,7 @@ Upload it to Google Drive, set sharing to "Anyone with the link" as Viewer, open
 ## AI and tool disclosure
 
 - **Code:** written during the build window with AI coding assistance (Claude Code, Anthropic). All design decisions were reviewed and tested by the team.
-- **AI in the app:** Google Gemini API, with Groq as backup. Optional and off without keys; its output is verified in code before use.
+- **AI in the app:** Google Gemini API (Groq supported as a backup in code, not configured on the live site). Optional and off without keys; its output is verified in code before use.
 - **Reuse:** no templates or previously written code were reused. Open-source libraries are listed above.
 
 ## Team contribution
